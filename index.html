@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Wasifinity Finance Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1f1f1f;
+      --accent: #00ffc8;
+      --text: #ffffff;
+      --error: #ff4d4d;
+    }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: var(--accent);
+      margin-bottom: 30px;
+    }
+    .balance-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    .card {
+      background: var(--card);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(0, 255, 200, 0.1);
+    }
+    .card h3 {
+      margin: 0;
+      color: var(--accent);
+    }
+    .card p {
+      margin: 5px 0 0;
+      font-weight: bold;
+    }
+    .section-buttons {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 40px;
+    }
+    .section-buttons button {
+      padding: 14px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .form-card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 40px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: #2a2a2a;
+      color: white;
+      border: none;
+      border-radius: 6px;
+    }
+    button.submit-btn {
+      background: var(--accent);
+      color: black;
+      font-weight: bold;
+      padding: 12px;
+      width: 100%;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+    .message {
+      text-align: center;
+      margin-top: 10px;
+    }
+    .success { color: lime; }
+    .error { color: var(--error); }
+  </style>
+</head>
+<body>
+
+<h1>Wasifinity Finance</h1>
+
+<div class="balance-cards" id="balanceCards">
+  <div class="card"><h3>Bank</h3><p id="bankBalance">--</p></div>
+  <div class="card"><h3>Bkash</h3><p id="bkashBalance">--</p></div>
+  <div class="card"><h3>Nagad</h3><p id="nagadBalance">--</p></div>
+  <div class="card"><h3>Rocket</h3><p id="rocketBalance">--</p></div>
+  <div class="card"><h3>Cash</h3><p id="cashBalance">--</p></div>
+</div>
+
+<div class="section-buttons">
+  <button onclick="showSection('cost')">📋 Cost Entry</button>
+  <button onclick="showSection('bkash')">🔄 Bkash ➝ Bank</button>
+  <button onclick="showSection('courier')">🚚 Courier Payment</button>
+</div>
+
+<!-- Cost Entry -->
+<div class="form-card" id="cost" style="display:none;">
+  <h3>📋 Cost Entry</h3>
+  <input type="date" id="costDate">
+  <input type="text" id="costType" placeholder="Type (e.g. Boost)">
+  <input type="number" id="costAmount" placeholder="Amount">
+  <select id="costAccount">
+    <option value="">Select Account</option>
+    <option value="Bank">Bank</option>
+    <option value="Bkash">Bkash</option>
+    <option value="Nagad">Nagad</option>
+    <option value="Rocket">Rocket</option>
+    <option value="Cash">Cash</option>
+  </select>
+  <textarea id="costNote" placeholder="Note (optional)"></textarea>
+  <button class="submit-btn" onclick="submitCost()">Submit Cost</button>
+  <div id="costMessage" class="message"></div>
+</div>
+
+<!-- Bkash to Bank -->
+<div class="form-card" id="bkash" style="display:none;">
+  <h3>🔄 Bkash ➝ Bank</h3>
+  <input type="date" id="bkashDate">
+  <input type="number" id="bkashAmount" placeholder="Amount">
+  <textarea id="bkashNote" placeholder="Note (optional)"></textarea>
+  <button class="submit-btn" onclick="submitBkash()">Submit Transfer</button>
+  <div id="bkashMessage" class="message"></div>
+</div>
+
+<!-- Courier Payment -->
+<div class="form-card" id="courier" style="display:none;">
+  <h3>🚚 Courier Payment</h3>
+  <input type="date" id="courierDate">
+  <input type="number" id="courierAmount" placeholder="Amount">
+  <select id="courierAccount">
+    <option value="">Select Account</option>
+    <option value="Bank">Bank</option>
+    <option value="Bkash">Bkash</option>
+    <option value="Nagad">Nagad</option>
+    <option value="Rocket">Rocket</option>
+    <option value="Cash">Cash</option>
+  </select>
+  <button class="submit-btn" onclick="submitCourier()">Submit Courier Payment</button>
+  <div id="courierMessage" class="message"></div>
+</div>
+
+<script>
+const webhook = "https://script.google.com/macros/s/AKfycbwRgJ6zN8JBV67dVXqT2cvCx0aKEg1P0sKTQwoFylo6tbA5zWw2JcvcMNyq6HgHgtOjFw/exec";
+
+window.onload = () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById("costDate").value = today;
+  document.getElementById("bkashDate").value = today;
+  document.getElementById("courierDate").value = today;
+  loadBalance();
+};
+
+function showSection(id) {
+  ['cost', 'bkash', 'courier'].forEach(s => document.getElementById(s).style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+}
+
+function submitCost() {
+  const data = {
+    sheet: "Cost List",
+    Date: document.getElementById("costDate").value,
+    Type: document.getElementById("costType").value,
+    Amount: document.getElementById("costAmount").value,
+    Account: document.getElementById("costAccount").value,
+    Note: document.getElementById("costNote").value
+  };
+  submit(data, 'costMessage');
+}
+
+function submitBkash() {
+  const data = {
+    sheet: "Bkash to Bank",
+    Date: document.getElementById("bkashDate").value,
+    Amount: document.getElementById("bkashAmount").value,
+    Note: document.getElementById("bkashNote").value
+  };
+  submit(data, 'bkashMessage');
+}
+
+function submitCourier() {
+  const data = {
+    sheet: "Courier Payment",
+    Date: document.getElementById("courierDate").value,
+    Amount: document.getElementById("courierAmount").value,
+    Account: document.getElementById("courierAccount").value
+  };
+  submit(data, 'courierMessage');
+}
+
+function submit(data, msgId) {
+  fetch(webhook, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" }
+  }).then(() => {
+    document.getElementById(msgId).innerHTML = "<span class='success'>✅ Submitted!</span>";
+    loadBalance();
+  }).catch(() => {
+    document.getElementById(msgId).innerHTML = "<span class='error'>❌ Failed to Submit</span>";
+  });
+}
+
+// ✅ Live Balance Loader from CSV (Google Sheet Published)
+function loadBalance() {
+  const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSQ51D75ZtB1T6plWnp1QPA-fCKY_kIEQt-LcKit_UbGepVCKxm_HCeb7oGK5F-dWjSCMAvD2tQuXg1/pub?gid=207851609&single=true&output=csv";
+
+  fetch(csvUrl)
+    .then(response => response.text())
+    .then(data => {
+      const rows = data.trim().split('\n').map(row => row.split(','));
+      const balance = rows[1];
+      document.getElementById("bankBalance").innerText = balance[0] || '0';
+      document.getElementById("bkashBalance").innerText = balance[1] || '0';
+      document.getElementById("nagadBalance").innerText = balance[2] || '0';
+      document.getElementById("rocketBalance").innerText = balance[3] || '0';
+      document.getElementById("cashBalance").innerText = balance[4] || '0';
+    })
+    .catch(err => {
+      document.getElementById("bankBalance").innerText = "❌";
+      document.getElementById("bkashBalance").innerText = "❌";
+      document.getElementById("nagadBalance").innerText = "❌";
+      document.getElementById("rocketBalance").innerText = "❌";
+      document.getElementById("cashBalance").innerText = "❌";
+    });
+}
+</script>
+
+</body>
+</html>
